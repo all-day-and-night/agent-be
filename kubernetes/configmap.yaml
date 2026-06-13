@@ -1,0 +1,69 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agent-be-config
+data:
+  # App
+  APP_ENV: "development"
+  APP_HOST: "0.0.0.0"
+  APP_PORT: "8000"
+  LOG_LEVEL: "INFO"
+
+  # OpenAI (non-sensitive)
+  OPENAI_MODEL: "gpt-4o"
+  OPENAI_MAX_TOKENS: "2048"
+  OPENAI_TIMEOUT: "60"
+
+  # AWS Bedrock (non-sensitive)
+  AWS_DEFAULT_REGION: "us-east-1"
+  BEDROCK_MODEL_ID: "anthropic.claude-3-5-sonnet-20241022-v2:0"
+
+  # Ollama — set to rancher-desktop node IP if running outside k8s
+  OLLAMA_BASE_URL: "http://192.168.5.2:11434"
+  OLLAMA_MODEL: "llama3.1:8b-instruct-q4_K_M"
+
+  # EKS LLM endpoint (unused in local, kept for parity)
+  EKS_LLM_BASE_URL: "http://llm-service.default.svc.cluster.local:8080/v1"
+  EKS_LLM_MODEL: "meta-llama/Meta-Llama-3.1-8B-Instruct"
+
+  # Redis — docker-compose infra on the k3s node IP
+  REDIS_URL: "redis://${NODE_IP}:6379/0"
+  REDIS_CACHE_DB: "0"
+  REDIS_SESSION_DB: "1"
+  REDIS_CELERY_BROKER_DB: "2"
+  REDIS_CELERY_BACKEND_DB: "3"
+  REDIS_DEDUP_DB: "4"
+  REDIS_RATE_LIMIT_DB: "5"
+  REDIS_STREAM_DB: "6"
+  REDIS_MAX_CONNECTIONS: "50"
+  CACHE_TTL_SECONDS: "3600"
+  STREAM_CHUNK_TTL_SECONDS: "3600"
+
+  # Kafka — docker-compose infra on the k3s node IP
+  KAFKA_BOOTSTRAP_SERVERS: "${NODE_IP}:9092"
+  KAFKA_CONSUMER_GROUP_ID: "agent-be-group"
+  KAFKA_LLM_REQUEST_TOPIC: "llm-requests"
+  KAFKA_LLM_RESULT_TOPIC: "llm-results"
+  KAFKA_DLQ_TOPIC: "llm-requests-dlq"
+  KAFKA_MAX_RETRIES: "3"
+
+  # Celery
+  CELERY_BROKER_URL: "redis://${NODE_IP}:6379/2"
+  CELERY_RESULT_BACKEND: "redis://${NODE_IP}:6379/3"
+  CELERY_TASK_SERIALIZER: "json"
+  CELERY_RESULT_EXPIRES: "3600"
+
+  # Rate limiting
+  RATE_LIMIT_PER_MINUTE: "60"
+  RATE_LIMIT_BURST: "20"
+
+  # Circuit breaker
+  CIRCUIT_BREAKER_FAIL_MAX: "5"
+  CIRCUIT_BREAKER_RESET_TIMEOUT: "30"
+
+  # OpenTelemetry
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://localhost:4317"
+  OTEL_SERVICE_NAME: "agent-be"
+
+  # Embedding
+  EMBEDDING_MODEL: "text-embedding-3-small"

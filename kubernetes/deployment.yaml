@@ -1,0 +1,146 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-be
+  labels:
+    app: agent-be
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agent-be
+  template:
+    metadata:
+      labels:
+        app: agent-be
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: agent-be
+          image: agent-be:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: agent-be-config
+            - secretRef:
+                name: agent-be-secrets
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1000m"
+              memory: "2Gi"
+          livenessProbe:
+            httpGet:
+              path: /v1/health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /v1/health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-be-celery-worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agent-be-celery-worker
+  template:
+    metadata:
+      labels:
+        app: agent-be-celery-worker
+    spec:
+      containers:
+        - name: celery-worker
+          image: agent-be:latest
+          imagePullPolicy: Never
+          command: ["celery", "-A", "app.workers.celery_app", "worker", "--loglevel=info", "--concurrency=4"]
+          envFrom:
+            - configMapRef:
+                name: agent-be-config
+            - secretRef:
+                name: agent-be-secrets
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              cpu: "2000m"
+              memory: "4Gi"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-be-kafka-worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agent-be-kafka-worker
+  template:
+    metadata:
+      labels:
+        app: agent-be-kafka-worker
+    spec:
+      containers:
+        - name: kafka-worker
+          image: agent-be:latest
+          imagePullPolicy: Never
+          command: ["python", "-m", "app.workers.kafka_worker"]
+          envFrom:
+            - configMapRef:
+                name: agent-be-config
+            - secretRef:
+                name: agent-be-secrets
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1000m"
+              memory: "2Gi"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-be-celery-beat
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agent-be-celery-beat
+  template:
+    metadata:
+      labels:
+        app: agent-be-celery-beat
+    spec:
+      containers:
+        - name: celery-beat
+          image: agent-be:latest
+          imagePullPolicy: Never
+          command: ["celery", "-A", "app.workers.celery_app", "beat", "--loglevel=info"]
+          envFrom:
+            - configMapRef:
+                name: agent-be-config
+            - secretRef:
+                name: agent-be-secrets
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
